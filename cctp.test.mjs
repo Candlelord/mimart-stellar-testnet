@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {Keypair,StrKey} from '@stellar/stellar-sdk';
+import {depositPlan,matchesDeposit} from './cctp.mjs';
+
+const checkout = {id:'012345678901234567890123',price:'2.3000000',recipient:Keypair.random().publicKey()};
+const plan = depositPlan(checkout);
+assert.equal(plan.amount,2300000n);
+assert.throws(()=>depositPlan({...checkout,price:'2.3000001'}));
+assert.throws(()=>depositPlan({...checkout,recipient:'invalid'}));
+const forwarder = StrKey.decodeContract('CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ');
+const minter = StrKey.decodeContract('CDNG7HXAPBWICI2E3AUBP3YZWZELJLYSB6F5CC7WLDTLTHVM74SLRTHP');
+const message = Buffer.alloc(376);
+message.writeUInt32BE(1,0);
+message.writeUInt32BE(27,8);
+Buffer.from('8fe6b999dc680ccfdd5bf7eb0974218be2542daa','hex').copy(message,56);
+Buffer.from(minter).copy(message,76);
+Buffer.from(forwarder).copy(message,108);
+Buffer.from('1c7d4b196cb0c7b01d743fbc6116a902379c7238','hex').copy(message,164);
+Buffer.from(forwarder).copy(message,184);
+message.writeBigUInt64BE(plan.amount,240);
+const serialized = ()=> '0x'+Buffer.concat([message,plan.hook]).toString('hex');
+assert.equal(matchesDeposit(serialized(),checkout),true);
+assert.equal(matchesDeposit(serialized(),{...checkout,id:'000000000000000000000000'}),false);
+assert.equal(matchesDeposit(serialized(),{...checkout,price:'2.31'}),false);
+message[343]=1;
+assert.equal(matchesDeposit(serialized(),checkout),false);
+console.log('CCTP checkout binding, precision and fee checks passed.');

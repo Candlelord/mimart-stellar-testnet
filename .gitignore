@@ -1,0 +1,5 @@
+node_modules/
+*.sqlite*
+.env*
+passkey-client.bundle.js
+!.env.example

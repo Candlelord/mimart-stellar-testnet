@@ -1,0 +1,7 @@
+# Import only after setting MIMART_SANDBOX_HOST to the sandbox HTTPS hostname.
+{$MIMART_SANDBOX_HOST} {
+    request_body {
+        max_size 32KB
+    }
+    reverse_proxy 127.0.0.1:3420
+}

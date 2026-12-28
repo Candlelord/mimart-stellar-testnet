@@ -1,0 +1,28 @@
+name: mimart-testnet
+services:
+  storefront:
+    build: .
+    working_dir: /app
+    user: "node"
+    restart: unless-stopped
+    environment:
+      CCTP_STELLAR_TESTNET_RELAYER: ${CCTP_STELLAR_TESTNET_RELAYER:-}
+      STELLAR_TESTNET_PASSKEY_SPONSOR: ${STELLAR_TESTNET_PASSKEY_SPONSOR:-}
+      STELLAR_TESTNET_ACCOUNT_WASM: ${STELLAR_TESTNET_ACCOUNT_WASM:-}
+      STELLAR_TESTNET_PASSKEY_VERIFIER: ${STELLAR_TESTNET_PASSKEY_VERIFIER:-}
+      STELLAR_TESTNET_SHOP_SPONSOR: ${STELLAR_TESTNET_SHOP_SPONSOR:-}
+      BIND_HOST: 0.0.0.0
+      SANDBOX_DATABASE: /home/node/data/sandbox.sqlite
+      SANDBOX_ADMIN_PASSWORD: ${SANDBOX_ADMIN_PASSWORD:?Set a sandbox admin password}
+      STELLAR_TESTNET_RECIPIENT: ${STELLAR_TESTNET_RECIPIENT:?Set a Stellar testnet recipient}
+    volumes:
+      - testnet-data:/home/node/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3420/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    ports:
+      - "127.0.0.1:3420:3420"
+volumes:
+  testnet-data:
