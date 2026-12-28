@@ -4,6 +4,7 @@ import {randomBytes} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {passkeyConfig, deploymentOperation, sponsorDeployment, deploymentStatus} from './stellar/passkey.mjs';
 
+import {askRobin,readQuestion} from './robin.mjs';
 import {parseNaira,quoteUSDC,formatNaira,quoteRate} from './pricing.mjs';
 import {receivingAccounts, USDC_ISSUER as issuer, TESTNET_HORIZON as horizon} from './stellar/receiving-account.mjs';
 const relaySecret = process.env.CCTP_STELLAR_TESTNET_RELAYER;
@@ -15,6 +16,11 @@ const provisioningSecret = process.env.STELLAR_TESTNET_SHOP_SPONSOR || process.e
 const shopAccounts = provisioningSecret ? receivingAccounts(provisioningSecret) : null;
 let provisioningShop = false;
 const recipient = process.env.STELLAR_TESTNET_RECIPIENT || '';
+const robinKey = process.env.ANTHROPIC_API_KEY;
+const robinModel = process.env.ROBIN_MODEL;
+let robinBusy = false;
+let robinWindow = 0;
+let robinRequests = 0;
 const password = process.env.SANDBOX_ADMIN_PASSWORD || '';
 if (!/^[A-Z2-7]{56}$/.test(recipient) || !recipient.startsWith('G') || password.length < 16) {
   throw new Error('Set STELLAR_TESTNET_RECIPIENT and a SANDBOX_ADMIN_PASSWORD of at least 16 characters.');
@@ -45,7 +51,7 @@ const amount = value => {
 };
 function page(res, status, title, body) {
   res.writeHead(status, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self' https://soroban-testnet.stellar.org; form-action 'self'; frame-ancestors 'none'"});
-  res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(title)} · Mimart</title><style>body{font:17px system-ui;max-width:42rem;margin:auto;padding:2rem;background:#1d0c17;color:#fff}a{color:#ffb9d0}label{display:block;margin:1rem 0}input,button{font:inherit;padding:.6rem;border-radius:.5rem}input{display:block;max-width:90%}code{overflow-wrap:anywhere}dl label{margin:.65rem 0}dl input{box-sizing:border-box;width:100%;max-width:100%;font:15px monospace;background:#fff;color:#1d0c17}@media(min-width:900px){body{padding-top:4rem}}</style><main><a href="/">Mimart</a><h1>${escape(title)}</h1>${body}</main></html>`);
+  res.end(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${escape(title)} · Mimart</title><style>body{font:17px system-ui;max-width:42rem;margin:auto;padding:2rem;background:#1d0c17;color:#fff}a{color:#ffb9d0}label{display:block;margin:1rem 0}input,button{font:inherit;padding:.6rem;border-radius:.5rem}input{display:block;max-width:90%}.robin-answer{white-space:pre-wrap;overflow-wrap:anywhere}textarea{display:block;width:100%;max-width:100%;box-sizing:border-box;font:inherit;margin-top:.5rem;padding:.6rem;border-radius:.5rem}code{overflow-wrap:anywhere}dl label{margin:.65rem 0}dl input{box-sizing:border-box;width:100%;max-width:100%;font:15px monospace;background:#fff;color:#1d0c17}@media(min-width:900px){body{padding-top:4rem}}</style><main><a href="/">Mimart</a><h1>${escape(title)}</h1>${body}</main></html>`);
 }
 const redirect = (res, location) => res.writeHead(303,{Location:location}).end();
 async function form(req) {
@@ -200,7 +206,48 @@ export const server = createServer(async (req,res) => {
       const burn = escape(JSON.stringify(plan.burn));
       return page(res,200,'Pay from Sepolia',`${quotedPrice(checkout)}<p>${checkout.price} testnet USDC will land in the shop&#39;s Stellar testnet account. Sepolia wallet approval and testnet gas are required.</p><form id="deposit" method="post" data-approval="${approval}" data-burn="${burn}"><input name="hash" type="hidden"><button id="send" type="button">Connect wallet and pay</button></form><p id="status" role="status"></p><script src="/bridge.js" defer></script>`);
     }
-    if (path === '/') return page(res,200,'Mimart storefronts','<p><a href="/setup">Create a shop</a></p>' + (passkey ? '<p><a href="/passkey">Create a Stellar testnet account</a></p>' : ''));
+    const robinMatch = path.match(/^\/robin(?:\/([a-z0-9][a-z0-9-]{1,39}))?$/);
+    if (robinMatch) {
+      if (req.headers.authorization !== 'Basic '+Buffer.from('seller:'+password).toString('base64')) {
+        return res.writeHead(401,{'WWW-Authenticate':'Basic realm="Mimart sandbox"'}).end();
+      }
+      if (!robinKey || !robinModel) return page(res,503,'Robin is unavailable','<p>Set a server API key and model to enable Robin.</p>');
+      if (!robinMatch[1]) {
+        const shops = db.prepare('SELECT slug,name FROM shops ORDER BY name').all();
+        const links = shops.map(shop=>'<li><a href="/robin/'+escape(shop.slug)+'">'+escape(shop.name)+'</a></li>').join('');
+        return page(res,200,'Robin',links ? '<p>Choose a shop.</p><ul>'+links+'</ul>' : '<p><a href="/setup">Create a shop</a> to get started.</p>');
+      }
+      const shop = db.prepare('SELECT * FROM shops WHERE slug=?').get(robinMatch[1]);
+      if (!shop) return page(res,404,'Shop unavailable','');
+      const title = 'Robin for '+shop.name;
+      const askForm = '<p><a href="/robin">All shops</a> &middot; <a href="/shop/'+escape(shop.slug)+'">View storefront</a></p><form method="post"><label>Ask Robin about your shop<textarea name="question" maxlength="600" required rows="4" placeholder="How many checkouts have been confirmed?"></textarea></label><button>Ask Robin</button></form>';
+      if (!post) return page(res,200,title,askForm);
+      const question = readQuestion((await form(req)).get('question'));
+      if (!question) return page(res,400,title,'<p>Enter a question of up to 600 characters.</p>'+askForm);
+      const now = Date.now();
+      if (now >= robinWindow) {
+        robinWindow = now+60000;
+        robinRequests = 0;
+      }
+      if (robinBusy || robinRequests>=6) return page(res,429,title,'<p>Robin is busy. Try again in a moment.</p>'+askForm);
+      robinBusy = true;
+      robinRequests++;
+      try {
+        const counts = db.prepare('SELECT count(*) total, count(tx) confirmed FROM checkout WHERE shop=?').get(shop.slug);
+        const answer = await askRobin({key:robinKey,model:robinModel,question,shop:{
+          name:shop.name,product:shop.product,listPrice:shownPrice(shop),
+          testnetUSDCQuote:shop.price_kobo ? quoteUSDC(shop.price_kobo) : shop.price,
+          quoteRate:shop.price_kobo ? quoteRate : null,
+          checkoutSessions:counts.total,confirmedTestnetPayments:counts.confirmed,
+        }});
+        return page(res,200,title,'<h2>Your question</h2><p>'+escape(question)+'</p><h2>Robin</h2><p class="robin-answer">'+escape(answer)+'</p>'+askForm);
+      } catch {
+        return page(res,503,title,'<p>Robin could not answer right now. Try again shortly.</p>'+askForm);
+      } finally {
+        robinBusy = false;
+      }
+    }
+    if (path === '/') return page(res,200,'Mimart storefronts','<p><a href="/setup">Create a shop</a></p>' + (robinKey && robinModel ? '<p><a href="/robin">Ask Robin</a></p>' : '') + (passkey ? '<p><a href="/passkey">Create a Stellar testnet account</a></p>' : ''));
     if (path === '/setup') {
       if (req.headers.authorization !== 'Basic '+Buffer.from('seller:'+password).toString('base64')) {
         return res.writeHead(401,{'WWW-Authenticate':'Basic realm="Mimart sandbox"'}).end();
@@ -296,3 +343,4 @@ export const server = createServer(async (req,res) => {
     return page(res,503,'Could not complete the request','<p>Try again in a moment.</p>');
   }
 }).listen(Number(process.env.PORT || 3420),process.env.BIND_HOST || '127.0.0.1');
+server.once('close',()=>db.close());

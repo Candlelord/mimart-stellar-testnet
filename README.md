@@ -35,7 +35,7 @@ testnet account. Shops and checkout records use an isolated SQLite volume.
 Use testnet accounts and tokens throughout. The storefront listens on loopback
 by default. Use HTTPS on a dedicated sandbox hostname if hosting remotely.
 
-The normal Mimart storefront handles naira payments separately. This sandbox does not settle naira or exchange funds. The fixed test rate is a checkout quote, and has no connection to live FX. The same USDC quote applies to direct Stellar Testnet and the optional Sepolia route. Robin is available in the regular Mimart seller app and does not quote or reconcile these sandbox payments.
+The normal Mimart storefront handles naira payments separately. This sandbox does not settle naira or exchange funds. The fixed test rate is a checkout quote, and has no connection to live FX. The same USDC quote applies to direct Stellar Testnet and the optional Sepolia route. The optional Robin assistant can explain checkout activity. It does not set prices or reconcile payments.
 
 ## What has been verified
 
@@ -46,6 +46,10 @@ The normal Mimart storefront handles naira payments separately. This sandbox doe
 | Sepolia to Stellar | Amount precision, checkout binding, and fee validation passed. | A successful end-to-end CCTP transfer remains unverified. |
 | Passkey account creation | Browser build, protected page, and deployment authorization guard passed. | A sponsored smart-account deployment succeeded using a virtual browser authenticator. Passkey checkout signing is unfinished. |
 | Mimart email | The separate API uses the existing SMTP and OTP configuration. | Live email delivery remains unverified. Stellar confirmations are separate from Mimart email receipts. |
+
+## Robin for sellers
+
+Set `ANTHROPIC_API_KEY` and `ROBIN_MODEL` in the server's private environment file and restart the sandbox. Open `/robin` with the sandbox seller credentials and choose a shop. Robin sends the question and a limited snapshot of the selected shop's product, quoted price, and checkout counts to Anthropic. Avoid putting personal details or credentials in questions. Robin cannot change records or send payments. The provider call is tested with mock responses. A live reply requires a configured key and model.
 
 ## Stellar network identifiers
 
