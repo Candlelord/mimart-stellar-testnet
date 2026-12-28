@@ -2,12 +2,12 @@
 import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {passkeyConfig, deploymentOperation, sponsorDeployment, deploymentStatus} from './passkey.mjs';
+import {passkeyConfig, deploymentOperation, sponsorDeployment, deploymentStatus} from './stellar/passkey.mjs';
 
 import {parseNaira,quoteUSDC,formatNaira,quoteRate} from './pricing.mjs';
-import {receivingAccounts, USDC_ISSUER as issuer, TESTNET_HORIZON as horizon} from './receiving-account.mjs';
+import {receivingAccounts, USDC_ISSUER as issuer, TESTNET_HORIZON as horizon} from './stellar/receiving-account.mjs';
 const relaySecret = process.env.CCTP_STELLAR_TESTNET_RELAYER;
-const bridge = relaySecret ? await import('./cctp.mjs') : null;
+const bridge = relaySecret ? await import('./stellar/cctp.mjs') : null;
 let mintInProgress = false;
 let deploying = false;
 const passkey = passkeyConfig(process.env);
@@ -90,7 +90,7 @@ export const server = createServer(async (req,res) => {
     if (post && req.headers['sec-fetch-site'] === 'cross-site') return page(res,403,'Request rejected','');
     if (passkey && path === '/passkey-client.bundle.js') {
       return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff'})
-        .end(readFileSync(new URL('./passkey-client.bundle.js',import.meta.url)));
+        .end(readFileSync(new URL('../dist/passkey-client.bundle.js',import.meta.url)));
     }
     if (passkey && (path === '/passkey' || path.startsWith('/passkey/'))) {
       if (req.headers.authorization !== 'Basic '+Buffer.from('seller:'+password).toString('base64')) {
@@ -128,7 +128,7 @@ export const server = createServer(async (req,res) => {
     }
     if (path === '/bridge.js' && bridge) {
       return res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff'})
-        .end(readFileSync(new URL('./bridge.js',import.meta.url)));
+        .end(readFileSync(new URL('./browser/bridge.js',import.meta.url)));
     }
     const deposit = bridge && path.match(/^\/checkout\/([a-f0-9]{24})\/sepolia$/);
     if (deposit) {

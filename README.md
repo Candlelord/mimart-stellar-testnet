@@ -5,6 +5,15 @@ sandbox lets a seller publish one product, share a customer link, and check out
 with Circle USDC on Stellar Testnet. Each shop can receive directly in its own
 testnet account. Shops and checkout records use an isolated SQLite volume.
 
+## Repository layout
+
+- `src/server.mjs` serves the storefront, setup pages, and checkout.
+- `src/pricing.mjs` calculates testnet USDC quotes from naira prices.
+- `src/stellar/` handles receiving accounts, CCTP, and sponsored passkey deployments.
+- `src/browser/` contains wallet and passkey interactions.
+- `tests/` covers pricing, checkout matching, and sponsor authorization.
+- `deploy/` contains the example HTTPS proxy configuration.
+
 ## How to run
 
 1. Install Docker with Compose. Copy `.env.example` to `.env`.
@@ -116,7 +125,7 @@ deployment. The endpoint accepts account deployments for the configured WASM and
 caps sponsored submissions at 12 per day.
 
 For a local Node run, install dependencies with npm ci and run npm run build
-before starting server.mjs. The Docker image builds the browser bundle automatically.
+before running `npm start`. The Docker image builds the browser bundle automatically.
 The account page provisions a separate Stellar account. It does not replace Mimart
 email login or sign checkout payments.
 
@@ -133,7 +142,7 @@ From the repository directory on the VPS, start the service:
     curl --fail http://127.0.0.1:3420/healthz
 
 The container publishes only to the VPS loopback interface. If Caddy runs on
-the host, add the example site block to the existing Caddy configuration with
+the host, add the example site block from `deploy/Caddyfile.example` to the existing Caddy configuration with
 the sandbox HTTPS hostname and validate Caddy before reloading it. If Caddy runs
 in a container, use a dedicated private Docker network and the storefront
 service address in the reverse proxy upstream. Do not open port 3420 to the web.

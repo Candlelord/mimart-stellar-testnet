@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {Keypair,StrKey,xdr} from '@stellar/stellar-sdk';
-import {deploymentOperation} from './passkey.mjs';
+import {deploymentOperation} from '../src/stellar/passkey.mjs';
 const accountWasm='12'.repeat(32);
 const key=Keypair.random();
 const assign=Keypair.random();

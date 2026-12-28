@@ -1,5 +1,5 @@
 ﻿import assert from 'node:assert/strict';
-import {formatNaira, parseNaira, quoteUSDC} from './pricing.mjs';
+import {formatNaira, parseNaira, quoteUSDC} from '../src/pricing.mjs';
 
 assert.equal(parseNaira('3000'),300000n);
 assert.equal(quoteUSDC(parseNaira('3000')),'2.000000');

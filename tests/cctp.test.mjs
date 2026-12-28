@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {Keypair,StrKey} from '@stellar/stellar-sdk';
-import {depositPlan,matchesDeposit} from './cctp.mjs';
+import {depositPlan,matchesDeposit} from '../src/stellar/cctp.mjs';
 
 const checkout = {id:'012345678901234567890123',price:'2.3000000',recipient:Keypair.random().publicKey()};
 const plan = depositPlan(checkout);
