@@ -1,6 +1,5 @@
 node_modules/
+dist/
 *.sqlite*
 .env*
-passkey-client.bundle.js
 !.env.example
-/dist/
