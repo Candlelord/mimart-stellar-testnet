@@ -83,6 +83,8 @@ These payments were made through this code on 28 December 2026. Open any of them
 | Signed the way Freighter does | [`d6636cf3…`](https://stellar.expert/explorer/testnet/tx/d6636cf345a120141585b6deeb8b9041804d106f22f10ddcb6e9b160c5fe7e7d) |
 | Sent by hand with a memo | [`f0a73eb4…`](https://stellar.expert/explorer/testnet/tx/f0a73eb45045adbd6bdf40adea38a85094841021c7b35c9b2ee4c286f6111a57) |
 
+The payment in our demo video was made on [mimart.shop](https://mimart.shop) with a test wallet on 29 December 2026: 1 test USDC, for a ₦1,500 order. Its transaction is [`11c85fa02dc50c73ebbb7695db94c3bf2cd87fdd5d71590c319e65e11659b4d8`](https://stellar.expert/explorer/testnet/tx/11c85fa02dc50c73ebbb7695db94c3bf2cd87fdd5d71590c319e65e11659b4d8).
+
 The shop paid in the first three is [`GDDKM42M…`](https://stellar.expert/explorer/testnet/account/GDDKM42MATPSPALENL2SADQK3X64RVG42YBZ3PBRW2WU4KW4VNYR7EX3).
 
 What they don't prove:
@@ -96,6 +98,7 @@ What they don't prove:
 | What | Testnet address |
 | --- | --- |
 | Circle USDC issuer | `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` |
+| Circle USDC token contract, called by passkey payments | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
 | Circle CCTP forwarder | `CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ` |
 | Passkey verifier (OpenZeppelin, by Smart Account Kit) | `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F` |
 | Smart wallet code hash | `1b5f4534a76322da2ad7c745f6900857a6802b0ca79850c35a03561df997785a` |
