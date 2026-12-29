@@ -25,17 +25,18 @@ export function checkout(base, id) {
     return request(`${root}/test-wallet`, {});
   }
 
-  /** Freighter, the Stellar browser wallet. */
+  /** Freighter, the Stellar browser wallet. Newer versions of it are called Varial. */
   async function freighter(say) {
-    const wallet = await import('@stellar/freighter-api');
+    // The package is CommonJS, so the bundle has its functions on `default` only.
+    const { default: wallet } = await import('@stellar/freighter-api');
     const { isConnected } = await wallet.isConnected();
-    if (!isConnected) throw new Error('Freighter isn’t in this browser. Install it from freighter.app, or pick another way to pay.');
+    if (!isConnected) throw new Error('Freighter (now Varial) isn’t in this browser. Install it from freighter.app, reload this page and try again.');
     say('Open Freighter to connect.');
     const { address, error } = await wallet.requestAccess();
     if (error || !address) throw new Error('Freighter didn’t connect. Try again.');
     const { passphrase } = await request(`${base}/stellar/config`);
     const { networkPassphrase } = await wallet.getNetwork();
-    if (networkPassphrase !== passphrase) throw new Error('Switch Freighter to Test Net, then try again.');
+    if (networkPassphrase !== passphrase) throw new Error('Your wallet is on the wrong network. In its Settings, open Network, pick Test Net, then try again.');
     say('Getting your payment ready.');
     const { xdr } = await request(`${root}/prepare`, { address });
     say('Approve the payment in Freighter.');
