@@ -103,6 +103,17 @@ What they don't prove:
 | Passkey verifier (OpenZeppelin, by Smart Account Kit) | `CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F` |
 | Smart wallet code hash | `1b5f4534a76322da2ad7c745f6900857a6802b0ca79850c35a03561df997785a` |
 
+## A contract we deployed
+
+On 28 December 2026 we deployed a passkey-controlled smart account on Stellar testnet, using a temporary test passkey.
+
+| What | On testnet |
+| --- | --- |
+| Contract address | [`CBHXRJ2SS6SSTGONET5REHHFVHQOQ6UU33OFHO3B4OJ4ZIDP5TYEO7GD`](https://stellar.expert/explorer/testnet/contract/CBHXRJ2SS6SSTGONET5REHHFVHQOQ6UU33OFHO3B4OJ4ZIDP5TYEO7GD) |
+| Deployment transaction | [`e563fa853156963f7ce71241391acdd73200dcb04aa7d751364d02a992c0a070`](https://stellar.expert/explorer/testnet/tx/e563fa853156963f7ce71241391acdd73200dcb04aa7d751364d02a992c0a070) |
+
+It proves the deployment only, not a payment. It runs OpenZeppelin's v0.8.0 smart account code. The wallets this repository opens use the code hash listed above.
+
 ## Put it online
 
 Run `docker compose up -d --build` on a server, and put HTTPS in front of it. [`deploy/Caddyfile.example`](deploy/Caddyfile.example) does that with Caddy. Set `SECURE_COOKIES=true`. A seller is known by a cookie in the browser that opened the shop, so there is no password, and no way back in from another device.
