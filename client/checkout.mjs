@@ -7,7 +7,7 @@ const pay = checkout('', id);
 const WAYS = [
   ['testWallet', 'Test wallet', 'Nothing to install. We make one and give it test money.'],
   ['passkey', 'Passkey', 'A wallet your fingerprint, face or screen lock opens.'],
-  ['freighter', 'Freighter', 'The Stellar wallet for your browser.'],
+  ['freighter', 'Freighter', 'The Stellar wallet for your browser, now called Varial.'],
   ['sepolia', 'USDC on Ethereum', 'From Sepolia, moved to Stellar by Circle’s CCTP.'],
   ['manual', 'Send it yourself', 'From any Stellar testnet wallet.'],
 ];
